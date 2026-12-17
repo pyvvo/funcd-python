@@ -3,8 +3,10 @@ name: PR title
 # PRs are squash-merged through a merge queue, with the PR title as the commit message, so that
 # message is what release-please reads. On the PR this checks the title; in the merge queue it
 # checks every commit message that is about to land on main, exactly as it will land.
+# It runs on pull_request, not pull_request_target, which GitHub blocks on public repositories by
+# default: reading the title needs no secret and no write access.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -20,7 +22,7 @@ jobs:
   pr-title:
     runs-on: ubuntu-latest
     steps:
-      - if: github.event_name == 'pull_request_target'
+      - if: github.event_name == 'pull_request'
         uses: amannn/action-semantic-pull-request@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
