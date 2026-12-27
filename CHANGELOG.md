@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/pyvvo/funcd-python/compare/v0.31.0...v0.32.0) (2026-12-27)
+
+
+### Features
+
+* **shim:** context.secret reads one named Secret, and secret-writer writes a Store ([#148](https://github.com/pyvvo/funcd-python/issues/148)) ([e42c359](https://github.com/pyvvo/funcd-python/commit/e42c35991499d1da54bec76eac5d0e80ca2994d0))
+
 ## [0.31.0](https://github.com/pyvvo/funcd-python/compare/v0.30.0...v0.31.0) (2026-11-24)
 
 
