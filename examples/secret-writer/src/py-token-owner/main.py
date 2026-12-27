@@ -1,4 +1,4 @@
-"""py-token-owner: the owner of the Secret py-demo-token. Each call writes the key TOKEN or deletes it,
+"""py-token-owner: the owner of the Store py-demo-token. Each call writes the key TOKEN or deletes it,
 then returns TOKEN as the next read returns it."""
 
 # region handler
@@ -26,9 +26,9 @@ def handle(context: FunctionContext, event: CloudEvent[FuncInput]) -> FuncOutput
         context.secret.put("py-demo-token", "TOKEN", data.get("value", ""))
     elif data["op"] == "delete":
         context.secret.delete("py-demo-token", "TOKEN")
-        # TOKEN is gone now: deleting a key that the Secret does not hold succeeds too.
+        # TOKEN is gone now: deleting a key that the Store does not hold succeeds too.
         context.secret.delete("py-demo-token", "TOKEN")
-    return {"token": context.secret.get("TOKEN")}
+    return {"token": context.secret.get("py-demo-token", "TOKEN")}
 
 
 # endregion handler

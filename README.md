@@ -24,6 +24,8 @@ lake = context.lake.get("lake")  # {"url": ..., "token": ...}
 `config` holds the keys of the Function's bound ConfigMaps and `secret` those of its Secrets; a key a secret overrides
 reads only through `secret`, and an unbound key reads as `None`. `list()` returns the bound keys, sorted.
 `secret` asks funcd on every call (funcd ADR-0249), so no secret sits in the worker's environment.
+A Secret of type `Store` holds what functions write (funcd ADR-0379): `secret.put(binding, key, value)`,
+`secret.get(binding, key)`, `secret.list(binding, prefix)` and `secret.delete(binding, key)` name it.
 `lake.get(alias)` raises `KeyError` naming the alias when it is not bound.
 
 ## Know who signed in

@@ -1,4 +1,4 @@
-"""py-token-user: a Function that binds the Secret py-demo-token but does not own it. Each call reads the
+"""py-token-user: a Function that binds the Store py-demo-token but does not own it. Each call reads the
 key TOKEN, then tries to write the call's value into it, which funcd refuses until a role allows it."""
 
 # region handler
@@ -19,12 +19,12 @@ class FuncOutput(TypedDict):
 
 
 def handle(context: FunctionContext, event: CloudEvent[FuncInput]) -> FuncOutput:
-    token = context.secret.get("TOKEN")
+    token = context.secret.get("py-demo-token", "TOKEN")
     try:
         context.secret.put("py-demo-token", "TOKEN", event["data"]["value"])
     except RuntimeError as err:
         return {"token": token, "error": str(err)}
-    return {"token": context.secret.get("TOKEN")}
+    return {"token": context.secret.get("py-demo-token", "TOKEN")}
 
 
 # endregion handler
