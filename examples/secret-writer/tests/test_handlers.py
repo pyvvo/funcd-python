@@ -1,6 +1,6 @@
-"""The author's unit tests: each handler runs against a fake ``context.secret`` over one Secret,
-py-demo-token. Like funcd, the fake lets only a writer change the Secret, refuses another function's put with
-the HTTP status 403, and takes the delete of a key that the Secret does not hold as no error."""
+"""The author's unit tests: each handler runs against a fake ``context.secret`` over one Store,
+py-demo-token. Like funcd, the fake lets only a writer change the Store, refuses another function's put with
+the HTTP status 403, and takes the delete of a key that the Store does not hold as no error."""
 
 from typing import Any, cast
 
@@ -26,9 +26,9 @@ class _Secrets(SecretClient):
         self.data = {"TOKEN": "token-v1"}
         self.calls: list[str] = []
 
-    def get(self, key: str) -> str | None:
-        self.calls.append(f"get {key}")
-        return self.data.get(key)
+    def get(self, *names: str) -> str | None:
+        self.calls.append(f"get {' '.join(names)}")
+        return self.data.get(names[-1])
 
     def put(self, binding: str, key: str, value: str) -> None:
         self.calls.append(f"put {binding} {key}")
@@ -58,14 +58,18 @@ def test_the_owner_writes_token_and_returns_the_value_that_it_reads_next() -> No
     out = owner.handle(cast(FunctionContext, ctx), _event({"op": "put", "value": "token-v2"}))
     assert out == {"token": "token-v2"}
     assert ctx.secret.data == {"TOKEN": "token-v2"}
-    assert ctx.secret.calls == ["put py-demo-token TOKEN", "get TOKEN"]
+    assert ctx.secret.calls == ["put py-demo-token TOKEN", "get py-demo-token TOKEN"]
 
 
-def test_the_owner_deletes_token_twice_the_second_time_a_key_that_the_secret_no_longer_holds() -> None:
+def test_the_owner_deletes_token_twice_the_second_time_a_key_that_the_store_no_longer_holds() -> None:
     ctx = _Ctx(writer=True)
     assert owner.handle(cast(FunctionContext, ctx), _event({"op": "delete"})) == {"token": None}
     assert ctx.secret.data == {}
-    assert ctx.secret.calls == ["delete py-demo-token TOKEN", "delete py-demo-token TOKEN", "get TOKEN"]
+    assert ctx.secret.calls == [
+        "delete py-demo-token TOKEN",
+        "delete py-demo-token TOKEN",
+        "get py-demo-token TOKEN",
+    ]
 
 
 def test_the_user_reads_token_and_reports_the_refusal_of_its_write() -> None:

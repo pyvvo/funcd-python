@@ -1,4 +1,4 @@
-# py-token-owner: the owner of the Secret py-demo-token, which it declares and binds. Each call writes or deletes the
+# py-token-owner: the owner of the Store py-demo-token, which it declares and binds. Each call writes or deletes the
 # key TOKEN.
 # region function
 apiVersion: funcd.io/v1alpha1
@@ -15,8 +15,6 @@ spec:
     minReplicas: 1
   secrets:
     - name: py-demo-token
-      keys:
-        - TOKEN
   bindings:
     secret:
       - py-demo-token

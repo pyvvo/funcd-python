@@ -13,6 +13,7 @@ import json
 import re
 from collections.abc import Callable
 from pathlib import Path
+from typing import get_overloads
 
 from funcd_shim import addon, blob, config, job, kv, lake, secret, sql, types
 
@@ -55,10 +56,12 @@ def _signature(name: str, fn: Callable[..., object]) -> str:
 
 
 def _methods(cls: type) -> list[dict[str, str]]:
+    # each overload is an entry of its own, with the one docstring that describes them all
     return [
-        {"name": name, "signature": _signature(name, member), "doc": _flat(inspect.getdoc(member))}
+        {"name": name, "signature": _signature(name, fn), "doc": _flat(inspect.getdoc(member))}
         for name, member in vars(cls).items()
         if inspect.isfunction(member) and not name.startswith("_")
+        for fn in (get_overloads(member) or [member])
     ]
 
 
