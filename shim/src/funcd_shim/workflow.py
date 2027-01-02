@@ -1,20 +1,20 @@
 """``context.workflow``: a function starts a run that carries its own steps, or a run of a Workflow that it
-binds, reads it back and cancels it, over the worker-node local API (funcd ADR-0381), under ``/workflow``. The
-steps act with the function's own links, which funcd checks at the start and again before each call.
-Stdlib-only, synchronous."""
+binds, reads it back, pages through a step's items and cancels it, over the worker-node local API (funcd
+ADR-0381, ADR-0382), under ``/workflow``. The steps act with the function's own links, which funcd checks at
+the start and again before each call. Stdlib-only, synchronous."""
 
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
-from urllib.parse import quote
+from typing import TYPE_CHECKING, Any, Literal, cast
+from urllib.parse import quote, urlencode
 
 from .job import _parsed, _problem, _request
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from .types import WorkflowRunState, WorkflowStepState
+    from .types import WorkflowItem, WorkflowItemPage, WorkflowRunState, WorkflowStepState
 
 
 class WorkflowError(RuntimeError):
@@ -103,10 +103,47 @@ class WorkflowClient:
         Raises as ``get`` does."""
         self._send(f'context.workflow.cancel("{run}")', "POST", f"/runs/{quote(run, safe='')}/cancel")
 
+    def items(
+        self,
+        run: str,
+        step: str,
+        *,
+        phase: Literal["Running", "Succeeded", "Failed", "Cancelled"] | None = None,
+        start: int = 0,
+        limit: int | None = None,
+    ) -> WorkflowItemPage:
+        """Reads the items that the ``forEach`` ``step`` of ``run`` called, by index: those of one ``phase``,
+        or all, from the index ``start``, and at most ``limit`` of them, 100 by default and 1000 at most.
+        Raises as ``get`` does, and with 404 when the run has no such step."""
+        query: dict[str, Any] = {"step": step}
+        if phase is not None:
+            query["phase"] = phase
+        if start:
+            query["from"] = start
+        if limit is not None:
+            query["limit"] = limit
+        call = f'context.workflow.items("{run}", "{step}")'
+        status, data = self._send(call, "GET", f"/runs/{quote(run, safe='')}/items?{urlencode(query)}")
+        got = _parsed(call, status, data)
+        return {"items": [_item(i) for i in got["items"]], "next": got.get("next")}
+
 
 def _step(got: dict[str, Any]) -> WorkflowStepState:
     return {
         "name": got["name"],
+        "phase": got["phase"],
+        "attempts": got.get("attempts", 0),
+        "started_at": got.get("startedAt"),
+        "ended_at": got.get("endedAt"),
+        "error": got.get("error", ""),
+        "items": got.get("items"),
+    }
+
+
+def _item(got: dict[str, Any]) -> WorkflowItem:
+    return {
+        "index": got["index"],
+        "item": got.get("item"),
         "phase": got["phase"],
         "attempts": got.get("attempts", 0),
         "started_at": got.get("startedAt"),
