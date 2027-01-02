@@ -1,8 +1,8 @@
-"""``context.job``: a function starts a run of a Job that it binds, and reads it back, over the worker-node
-local API (funcd ADR-0349): ``POST /job/{alias}`` and ``GET /job/{alias}/{run}``. funcd checks the binding
-and the Policies, and admits the run as a person's. A Job's worker also reads its own run there,
-``GET /job/run``, with the approval its handler's context carries (funcd ADR-0348). Stdlib-only,
-synchronous."""
+"""``context.job``: a function starts a run of a Job that it binds, reads it back and cancels it, over the
+worker-node local API (funcd ADR-0349): ``POST /job/{alias}``, ``GET /job/{alias}/{run}`` and
+``POST /job/{alias}/{run}/cancel``. funcd checks the binding and the Policies, and admits the run as a
+person's. A Job's worker also reads its own run there, ``GET /job/run``, with the approval its handler's
+context carries (funcd ADR-0348). Stdlib-only, synchronous."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 
 
 class JobError(RuntimeError):
-    """A start or a read of a run that funcd refused: ``status`` is its HTTP status, and ``problem`` funcd's
-    problem document (RFC 9457), or ``{"detail": <the body>}`` for a body that is no problem."""
+    """A start, a read or a cancel of a run that funcd refused: ``status`` is its HTTP status, and ``problem``
+    funcd's problem document (RFC 9457), or ``{"detail": <the body>}`` for a body that is no problem."""
 
     def __init__(self, call: str, status: int, problem: dict[str, Any]) -> None:
         super().__init__(f"{call} failed: {status} {problem.get('detail', '')}")
@@ -45,8 +45,8 @@ def _request(
     return resp.status, data
 
 
-def _refusal(call: str, status: int, data: bytes) -> JobError:
-    """funcd's problem as a JobError. A body that is no problem, as the 422 of an input off the Job's
+def _problem(data: bytes) -> dict[str, Any]:
+    """funcd's problem in an answer's body. A body that is no problem, as the 422 of an input off the Job's
     contract, which answers as a Function's call does, keeps its text as the detail, as context.invoke's
     error does."""
     text = data.decode("utf-8", "replace")
@@ -55,10 +55,14 @@ def _refusal(call: str, status: int, data: bytes) -> JobError:
     except ValueError:
         problem = None
     if not isinstance(problem, dict):
-        problem = {"detail": text}
-    elif "detail" not in problem:
-        problem = {**problem, "detail": text}
-    return JobError(call, status, problem)
+        return {"detail": text}
+    if "detail" not in problem:
+        return {**problem, "detail": text}
+    return problem
+
+
+def _refusal(call: str, status: int, data: bytes) -> JobError:
+    return JobError(call, status, _problem(data))
 
 
 def _parsed(call: str, status: int, data: bytes) -> Any:
@@ -116,6 +120,17 @@ class JobClient:
             "ended_at": got.get("endedAt"),
             "result": got.get("result"),
         }
+
+    def cancel(self, alias: str, run: str) -> None:
+        """Cancels ``run``, a run of the Job that the function binds under ``alias``, without waiting for its
+        end: a run that waits ends at once, and a running one's worker is stopped, though its handler may have
+        done part of its work. A run that has ended is left as it is. Raises ``JobError``: 403 when the
+        function binds no Job under ``alias`` or a Policy forbids it, and 404 when the run is not one of that
+        Job's, or funcd removed it after ``job.retention``."""
+        path = f"/job/{quote(alias, safe='')}/{quote(run, safe='')}/cancel"
+        status, data = _request("context.job", "POST", path, self._member)
+        if not 200 <= status < 300:
+            raise _refusal(f'context.job.cancel("{alias}", "{run}")', status, data)
 
 
 def read_approval() -> Approval | None:

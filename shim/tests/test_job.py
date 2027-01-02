@@ -1,5 +1,6 @@
 """context.job (funcd ADR-0349): ``start`` sends ``POST /job/<alias>`` and returns the run's name, ``get``
-sends ``GET /job/<alias>/<run>``, and funcd's refusal raises a JobError."""
+sends ``GET /job/<alias>/<run>``, ``cancel`` ``POST /job/<alias>/<run>/cancel``, and funcd's refusal raises a
+JobError."""
 
 from __future__ import annotations
 
@@ -67,6 +68,18 @@ def test_get_reads_the_run_in_snake_case(api: DependencyAPI) -> None:
         "result": None,
     }
     assert api.calls == ["GET /job/stack/tofu-1 -", "GET /job/stack/tofu-2 -"]
+
+
+def test_cancel_names_the_run_and_answers_nothing(api: DependencyAPI) -> None:
+    api.routes["/job/stack/tofu-1/cancel"] = (204, b"")
+    api.routes["/job/stack/tofu-9/cancel"] = (
+        404,
+        b'{"title": "Not Found", "status": 404, "detail": "no run"}',
+    )
+    JobClient("planner").cancel("stack", "tofu-1")
+    assert api.calls == ["POST /job/stack/tofu-1/cancel planner"]
+    with pytest.raises(JobError, match=r'context.job.cancel\("stack", "tofu-9"\) failed: 404 no run'):
+        JobClient().cancel("stack", "tofu-9")
 
 
 def test_a_refusal_raises_a_job_error_with_its_problem(api: DependencyAPI) -> None:

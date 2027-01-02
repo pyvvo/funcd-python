@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from .lake import LakeClient
     from .secret import SecretClient
     from .sql import SQLClient
+    from .workflow import WorkflowClient
 
 #: Json — the explicit "arbitrary JSON value" contract type (ADR-0058). Declare ``FuncInput``/
 #: ``FuncOutput = Json``, or a field ``payload: Json``, when the shape is genuinely unknown; the
@@ -124,8 +125,15 @@ class FunctionContext(Protocol):
 
     @property
     def job(self) -> JobClient:
-        """The Jobs that the function binds, by alias: ``start`` starts a run of one with an input, and
-        ``get`` reads a run back."""
+        """The Jobs that the function binds, by alias: ``start`` starts a run of one with an input, ``get``
+        reads a run back, and ``cancel`` cancels it."""
+        ...
+
+    @property
+    def workflow(self) -> WorkflowClient:
+        """Runs of a Workflow: ``start`` starts one that carries its own steps, which call only the Functions
+        that the function links to, or one of a Workflow that the function binds; ``get`` reads it back,
+        and ``cancel`` cancels it."""
         ...
 
     def remaining_ms(self) -> int | None:
@@ -179,6 +187,35 @@ class JobRunState(TypedDict):
     """When the run ended, an RFC 3339 time; ``None`` before."""
     result: Json
     """The handler's answer once the run Succeeded, else ``None``."""
+
+
+class WorkflowStepState(TypedDict):
+    """A step of a run, as ``context.workflow.get`` reads it (funcd ADR-0381)."""
+
+    name: str
+    phase: str
+    """``Pending``, ``Running``, ``Succeeded``, ``Failed``, ``Skipped`` or ``Cancelled``."""
+    attempts: int
+    """The calls made to the step's Function; 0 for a builtin."""
+    started_at: str | None
+    """When the step started, an RFC 3339 time; ``None`` before."""
+    ended_at: str | None
+    """When the step ended, an RFC 3339 time; ``None`` before."""
+    error: str
+    """Why the step failed or was cancelled, empty otherwise."""
+
+
+class WorkflowRunState(TypedDict):
+    """A run of a Workflow, or of its own steps, as ``context.workflow.get`` reads it (funcd ADR-0381)."""
+
+    name: str
+    phase: str
+    """``Pending``, ``Running``, ``Paused``, ``Succeeded``, ``Failed`` or ``Cancelled``."""
+    reason: str
+    """Why the run waits or failed, such as ``StepFailed``; empty otherwise."""
+    message: str
+    """The reason in full, empty when there is none."""
+    steps: list[WorkflowStepState]
 
 
 @runtime_checkable

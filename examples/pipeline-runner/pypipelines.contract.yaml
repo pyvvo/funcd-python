@@ -1,0 +1,30 @@
+# region contract
+runtime: python314
+input:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+    text:
+      type: string
+    operations:
+      type: array
+      items:
+        type: string
+  required:
+    - id
+    - text
+    - operations
+output:
+  type: object
+  additionalProperties: false
+  properties:
+    run:
+      type: string
+    phase:
+      type: string
+  required:
+    - run
+    - phase
+# endregion contract

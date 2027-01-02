@@ -1,0 +1,17 @@
+# region function
+# pypipelines: a Function that starts runs which carry their own steps, and whose steps call the Functions it links to.
+apiVersion: funcd.io/v1alpha1
+kind: Function
+metadata:
+  name: pypipelines
+  namespace: default
+  resourceGroup: rg1
+spec:
+  runtime: python314
+  handler: handle
+  image: oci-layout:///mnt/funcd-deps/registry:pypipelines   # funcdctl push of src/pipelines.py, staged as pypipelines.py
+  bindings:
+    links:
+      - alias: transform
+        target: pytransform   # the one Function that a step may call
+# endregion function

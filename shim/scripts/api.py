@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import get_overloads
 
-from funcd_shim import addon, blob, config, job, kv, lake, secret, sql, types
+from funcd_shim import addon, blob, config, job, kv, lake, secret, sql, types, workflow
 
 API = Path(__file__).resolve().parent.parent / "api.json"
 
@@ -23,7 +23,7 @@ API = Path(__file__).resolve().parent.parent / "api.json"
 # resolved here.
 CLIENTS = {
     name: cls
-    for module in (addon, blob, config, job, kv, lake, secret, sql)
+    for module in (addon, blob, config, job, kv, lake, secret, sql, workflow)
     for name, cls in vars(module).items()
     if inspect.isclass(cls) and name.endswith("Client")
 }
