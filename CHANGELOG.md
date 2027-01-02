@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/pyvvo/funcd-python/compare/v0.33.0...v0.34.0) (2027-01-02)
+
+
+### Features
+
+* **shim:** ctx.workflow.items reads the items of a step with forEach ([#152](https://github.com/pyvvo/funcd-python/issues/152)) ([f26ed3c](https://github.com/pyvvo/funcd-python/commit/f26ed3c8e8e55d0a6d024887bfc7018b75400229))
+
 ## [0.33.0](https://github.com/pyvvo/funcd-python/compare/v0.32.0...v0.33.0) (2027-01-02)
 
 
