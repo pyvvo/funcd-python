@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/pyvvo/funcd-python/compare/v0.32.0...v0.33.0) (2027-01-02)
+
+
+### Features
+
+* **shim:** ctx.workflow starts, checks, reads and cancels a run, and ctx.job.cancel cancels one ([#150](https://github.com/pyvvo/funcd-python/issues/150)) ([9a079aa](https://github.com/pyvvo/funcd-python/commit/9a079aa367e9388c8abb9c97addbd417daedb006))
+
 ## [0.32.0](https://github.com/pyvvo/funcd-python/compare/v0.31.0...v0.32.0) (2026-12-27)
 
 
