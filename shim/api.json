@@ -236,7 +236,7 @@
     {
       "name": "workflow",
       "type": "WorkflowClient",
-      "doc": "Runs of a Workflow: ``start`` starts one that carries its own steps, which call only the Functions that the function links to, or one of a Workflow that the function binds; ``get`` reads it back, and ``cancel`` cancels it.",
+      "doc": "Runs of a Workflow: ``start`` starts one that carries its own steps, which call only the Functions that the function links to, or one of a Workflow that the function binds; ``get`` reads it back, ``items`` pages through a step's items, and ``cancel`` cancels it.",
       "methods": [
         {
           "name": "start",
@@ -257,6 +257,11 @@
           "name": "cancel",
           "signature": "cancel(run: str) -> None",
           "doc": "Cancels ``run``, one that ``get`` reads, without waiting for its end: nothing more starts, and the calls in flight are closed, though one may have done its work. A run that has ended is left as it is. Raises as ``get`` does."
+        },
+        {
+          "name": "items",
+          "signature": "items(run: str, step: str, *, phase: Literal['Running', 'Succeeded', 'Failed', 'Cancelled'] | None = None, start: int = 0, limit: int | None = None) -> WorkflowItemPage",
+          "doc": "Reads the items that the ``forEach`` ``step`` of ``run`` called, by index: those of one ``phase``, or all, from the index ``start``, and at most ``limit`` of them, 100 by default and 1000 at most. Raises as ``get`` does, and with 404 when the run has no such step."
         }
       ]
     }

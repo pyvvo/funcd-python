@@ -1,6 +1,6 @@
-"""context.workflow (funcd ADR-0381): ``start`` sends ``POST /workflow/runs`` with an alias or the run's own
-steps, ``check`` sends them to ``/workflow/check``, ``get`` and ``cancel`` use the run's path, and funcd's
-refusal raises a WorkflowError."""
+"""context.workflow (funcd ADR-0381, ADR-0382): ``start`` sends ``POST /workflow/runs`` with an alias or the
+run's own steps, ``check`` sends them to ``/workflow/check``, ``get``, ``cancel`` and ``items`` use the run's
+path, and funcd's refusal raises a WorkflowError."""
 
 from __future__ import annotations
 
@@ -46,17 +46,29 @@ def test_check_sends_the_steps_and_answers_nothing(api: DependencyAPI) -> None:
     assert json.loads(api.bodies[0]) == {"steps": STEPS, "input": {"video": "a.mp4"}}
 
 
-def test_get_reads_in_snake_case_and_cancel_answers_nothing(api: DependencyAPI) -> None:
+def test_get_and_items_read_in_snake_case_and_cancel_answers_nothing(api: DependencyAPI) -> None:
     step = {
         "name": "models",
         "phase": "Running",
         "startedAt": "2027-01-02T09:00:00Z",
+        "items": {"done": 1, "failed": 0, "total": 3},
     }
     api.routes["/workflow/runs/scan-1"] = (
         200,
         json.dumps({"name": "scan-1", "phase": "Running", "steps": [step]}).encode(),
     )
     api.routes["/workflow/runs/scan-1/cancel"] = (204, b"")
+    page = {
+        "items": [
+            {"index": 4, "item": "chair-07", "phase": "Failed", "attempts": 3, "error": "returned 503"}
+        ],
+        "next": 5,
+    }
+    api.routes["/workflow/runs/scan-1/items?step=models&phase=Failed&from=4&limit=1"] = (
+        200,
+        json.dumps(page).encode(),
+    )
+    api.routes["/workflow/runs/scan-1/items?step=models"] = (200, b'{"items": [], "next": null}')
     workflow = WorkflowClient()
     assert workflow.get("scan-1") == {
         "name": "scan-1",
@@ -71,10 +83,26 @@ def test_get_reads_in_snake_case_and_cancel_answers_nothing(api: DependencyAPI) 
                 "started_at": "2027-01-02T09:00:00Z",
                 "ended_at": None,
                 "error": "",
+                "items": {"done": 1, "failed": 0, "total": 3},
             }
         ],
     }
     workflow.cancel("scan-1")
+    assert workflow.items("scan-1", "models", phase="Failed", start=4, limit=1) == {
+        "items": [
+            {
+                "index": 4,
+                "item": "chair-07",
+                "phase": "Failed",
+                "attempts": 3,
+                "started_at": None,
+                "ended_at": None,
+                "error": "returned 503",
+            }
+        ],
+        "next": 5,
+    }
+    assert workflow.items("scan-1", "models") == {"items": [], "next": None}
 
 
 @pytest.mark.parametrize(
@@ -84,6 +112,7 @@ def test_get_reads_in_snake_case_and_cancel_answers_nothing(api: DependencyAPI) 
         ("/workflow/check", lambda w: w.check({"steps": STEPS})),
         ("/workflow/runs/x", lambda w: w.get("x")),
         ("/workflow/runs/x/cancel", lambda w: w.cancel("x")),
+        ("/workflow/runs/x/items?step=a", lambda w: w.items("x", "a")),
     ],
 )
 def test_a_refusal_says_what_is_wrong(

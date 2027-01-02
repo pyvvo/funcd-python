@@ -133,7 +133,7 @@ class FunctionContext(Protocol):
     def workflow(self) -> WorkflowClient:
         """Runs of a Workflow: ``start`` starts one that carries its own steps, which call only the Functions
         that the function links to, or one of a Workflow that the function binds; ``get`` reads it back,
-        and ``cancel`` cancels it."""
+        ``items`` pages through a step's items, and ``cancel`` cancels it."""
         ...
 
     def remaining_ms(self) -> int | None:
@@ -189,6 +189,14 @@ class JobRunState(TypedDict):
     """The handler's answer once the run Succeeded, else ``None``."""
 
 
+class WorkflowItemCounts(TypedDict):
+    """How many items of a ``forEach`` step succeeded and failed, out of how many (funcd ADR-0382)."""
+
+    done: int
+    failed: int
+    total: int
+
+
 class WorkflowStepState(TypedDict):
     """A step of a run, as ``context.workflow.get`` reads it (funcd ADR-0381)."""
 
@@ -196,13 +204,16 @@ class WorkflowStepState(TypedDict):
     phase: str
     """``Pending``, ``Running``, ``Succeeded``, ``Failed``, ``Skipped`` or ``Cancelled``."""
     attempts: int
-    """The calls made to the step's Function; 0 for a builtin."""
+    """The calls made to the step's Function; 0 for a builtin and for a step with ``forEach``."""
     started_at: str | None
     """When the step started, an RFC 3339 time; ``None`` before."""
     ended_at: str | None
     """When the step ended, an RFC 3339 time; ``None`` before."""
     error: str
     """Why the step failed or was cancelled, empty otherwise."""
+    items: WorkflowItemCounts | None
+    """The counts of a step with ``forEach``, a few seconds old at most while it runs; ``None`` for any other
+    step."""
 
 
 class WorkflowRunState(TypedDict):
@@ -216,6 +227,28 @@ class WorkflowRunState(TypedDict):
     message: str
     """The reason in full, empty when there is none."""
     steps: list[WorkflowStepState]
+
+
+class WorkflowItem(TypedDict):
+    """An item that a ``forEach`` step called, as ``context.workflow.items`` reads it (funcd ADR-0382)."""
+
+    index: int
+    """The item's place in the list, from 0."""
+    item: Json
+    phase: str
+    """``Running``, ``Succeeded``, ``Failed`` or ``Cancelled``."""
+    attempts: int
+    started_at: str | None
+    ended_at: str | None
+    error: str
+
+
+class WorkflowItemPage(TypedDict):
+    """A page of a ``forEach`` step's items, by index (funcd ADR-0382)."""
+
+    items: list[WorkflowItem]
+    next: int | None
+    """The ``start`` of the next page, ``None`` on the last one."""
 
 
 @runtime_checkable

@@ -26,6 +26,9 @@ from .types import (
     Preview,
     Principal,
     RunInfo,
+    WorkflowItem,
+    WorkflowItemCounts,
+    WorkflowItemPage,
     WorkflowRunState,
     WorkflowStepState,
 )
@@ -45,6 +48,9 @@ __all__ = [
     "Principal",
     "RunInfo",
     "WorkflowError",
+    "WorkflowItem",
+    "WorkflowItemCounts",
+    "WorkflowItemPage",
     "WorkflowRunState",
     "WorkflowStepState",
 ]
