@@ -1,0 +1,20 @@
+runtime: python314
+input:
+  type: object
+  additionalProperties: false
+  properties:
+    text:
+      type: string
+    operation:
+      type: string
+  required:
+    - text
+    - operation
+output:
+  type: object
+  additionalProperties: false
+  properties:
+    text:
+      type: string
+  required:
+    - text

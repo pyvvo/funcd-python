@@ -33,6 +33,7 @@ from .secret import SecretClient
 from .sql import SQLClient
 from .tracespan import InvocationSpan
 from .types import CloudEvent, Handler, Principal
+from .workflow import WorkflowClient
 
 # Per-interpreter state, set by init() and read by invoke() — isolated to this worker interpreter.
 _handler: Handler | None = None
@@ -214,6 +215,10 @@ class _Ctx:
     @property
     def job(self) -> JobClient:
         return JobClient(_member)
+
+    @property
+    def workflow(self) -> WorkflowClient:
+        return WorkflowClient(_member)
 
     def remaining_ms(self) -> int | None:
         return invcontext.remaining_ms()

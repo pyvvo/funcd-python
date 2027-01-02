@@ -51,6 +51,7 @@ from .secret import SecretClient
 from .sql import SQLClient
 from .tracespan import InvocationSpan, parse_links
 from .types import CloudEvent, FunctionContext, Handler, RunInfo
+from .workflow import WorkflowClient
 
 if TYPE_CHECKING:
     from .funclog import _Channel
@@ -100,6 +101,10 @@ class _Context:
     @property
     def job(self) -> JobClient:
         return JobClient()
+
+    @property
+    def workflow(self) -> WorkflowClient:
+        return WorkflowClient()
 
     def remaining_ms(self) -> int | None:
         return invcontext.remaining_ms()

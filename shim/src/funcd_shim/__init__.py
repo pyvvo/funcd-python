@@ -26,7 +26,10 @@ from .types import (
     Preview,
     Principal,
     RunInfo,
+    WorkflowRunState,
+    WorkflowStepState,
 )
+from .workflow import WorkflowError
 
 __all__ = [
     "Approval",
@@ -41,4 +44,7 @@ __all__ = [
     "Preview",
     "Principal",
     "RunInfo",
+    "WorkflowError",
+    "WorkflowRunState",
+    "WorkflowStepState",
 ]

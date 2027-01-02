@@ -214,7 +214,7 @@
     {
       "name": "job",
       "type": "JobClient",
-      "doc": "The Jobs that the function binds, by alias: ``start`` starts a run of one with an input, and ``get`` reads a run back.",
+      "doc": "The Jobs that the function binds, by alias: ``start`` starts a run of one with an input, ``get`` reads a run back, and ``cancel`` cancels it.",
       "methods": [
         {
           "name": "start",
@@ -225,6 +225,38 @@
           "name": "get",
           "signature": "get(alias: str, run: str) -> JobRunState",
           "doc": "Reads ``run``, a run of the Job that the function binds under ``alias``: its phase, its reason, its times and, once it Succeeded, its result. Raises ``JobError``: 403 when the function binds no Job under ``alias`` or a Policy forbids it, and 404 when the run is not one of that Job's, or funcd removed it after ``job.retention``."
+        },
+        {
+          "name": "cancel",
+          "signature": "cancel(alias: str, run: str) -> None",
+          "doc": "Cancels ``run``, a run of the Job that the function binds under ``alias``, without waiting for its end: a run that waits ends at once, and a running one's worker is stopped, though its handler may have done part of its work. A run that has ended is left as it is. Raises ``JobError``: 403 when the function binds no Job under ``alias`` or a Policy forbids it, and 404 when the run is not one of that Job's, or funcd removed it after ``job.retention``."
+        }
+      ]
+    },
+    {
+      "name": "workflow",
+      "type": "WorkflowClient",
+      "doc": "Runs of a Workflow: ``start`` starts one that carries its own steps, which call only the Functions that the function links to, or one of a Workflow that the function binds; ``get`` reads it back, and ``cancel`` cancels it.",
+      "methods": [
+        {
+          "name": "start",
+          "signature": "start(what: str | Mapping[str, Any], input: Any = None, name: str | None = None) -> str",
+          "doc": "Starts a run and returns its name at once, without waiting for the run. ``what`` is the alias of a Workflow that the function binds, or a mapping with the ``steps`` that the run carries and, if wanted, their ``timeout`` and ``onFailure``, in the form of a Workflow's manifest: the steps call only Functions that the function links to, and funcd checks them as it checks a Workflow's. ``input`` is the run's input, which the first step receives. Without ``name``, funcd names the run, and a start sent again starts a second run; with ``name``, a start sent again with the same steps and input returns that run, so a function that is called more than once for one event names the run from the event's id. Raises ``WorkflowError``: 403 when no binding has the alias, when a step calls a Function that the function does not link to, or when a Policy forbids it; 404 when the Workflow or a step's Function does not exist; 409 when another run holds the name; 413 when the input or the steps pass ``workflow.payloadLimit``; 422 when the steps or the input are wrong, with the step and the mistake in ``problem[\"detail\"]``; and 503 when a step's Function is not ready yet."
+        },
+        {
+          "name": "check",
+          "signature": "check(what: Mapping[str, Any], input: Any = None) -> None",
+          "doc": "Checks steps, and the input when given, as ``start`` does, and starts nothing. Raises the ``WorkflowError`` that ``start`` would raise."
+        },
+        {
+          "name": "get",
+          "signature": "get(run: str) -> WorkflowRunState",
+          "doc": "Reads ``run``: its phase, why it waits or failed, and each of its steps. The run is one that the function started with its own steps, or a run of a Workflow that it binds. Raises ``WorkflowError``: 403 when a Policy forbids it, and 404 for any other run, or for one that funcd removed after ``workflow.retention``."
+        },
+        {
+          "name": "cancel",
+          "signature": "cancel(run: str) -> None",
+          "doc": "Cancels ``run``, one that ``get`` reads, without waiting for its end: nothing more starts, and the calls in flight are closed, though one may have done its work. A run that has ended is left as it is. Raises as ``get`` does."
         }
       ]
     }

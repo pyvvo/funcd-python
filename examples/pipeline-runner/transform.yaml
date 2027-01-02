@@ -1,0 +1,11 @@
+# pytransform: the Function that the steps of a run of pypipelines call.
+apiVersion: funcd.io/v1alpha1
+kind: Function
+metadata:
+  name: pytransform
+  namespace: default
+  resourceGroup: rg1
+spec:
+  runtime: python314
+  handler: handle
+  image: oci-layout:///mnt/funcd-deps/registry:pytransform   # funcdctl push of src/transform.py, staged as pytransform.py
